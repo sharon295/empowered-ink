@@ -4,14 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SubmissionType } from "@/lib/submission-types";
 import CoverPreview, { COVER_APPROVAL_RULE, COVER_SIZE_HINT } from "./CoverPreview";
+import { DESCRIPTION_MAX } from "@/lib/validation";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/jpg", "image/png"];
 
 type FieldErrors = Record<string, string>;
 
-// Authors send the essentials only: who they are, the book, where to buy it,
-// and one category. The owner adds any description or extra categories in
-// /admin when approving.
+// Authors send the essentials: who they are, the book, where to buy it and one
+// category. The paid feature form also asks for a description, which featured
+// cards show; the owner can edit it in /admin.
 export default function SubmissionForm({
   categories,
   type,
@@ -31,6 +32,7 @@ export default function SubmissionForm({
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverError, setCoverError] = useState("");
   const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
   const [consent, setConsent] = useState(false);
 
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -59,6 +61,7 @@ export default function SubmissionForm({
     if (!email.trim()) nextErrors.email = "Email is required.";
     if (!phone.trim()) nextErrors.phone = "Phone is required.";
     if (!title.trim()) nextErrors.title = "Book title is required.";
+    if (type === "featured" && !description.trim()) nextErrors.description = "A description is required.";
     if (!purchaseLink.trim()) nextErrors.purchaseLink = "Link to purchase is required.";
     else {
       try {
@@ -87,6 +90,7 @@ export default function SubmissionForm({
       fd.set("primaryCategory", category);
       fd.set("consent", String(consent));
       if (type) fd.set("type", type);
+      if (type === "featured") fd.set("description", description);
       if (coverFile) fd.set("coverImage", coverFile);
 
       const res = await fetch("/api/submit", { method: "POST", body: fd });
@@ -158,6 +162,23 @@ export default function SubmissionForm({
         <p className="mt-1 text-[12.5px] font-medium leading-snug text-ink">{COVER_APPROVAL_RULE}</p>
         <CoverPreview file={coverFile} forAuthor />
       </FormField>
+
+      {type === "featured" && (
+        <FormField label="Description" htmlFor="description" error={errors.description}>
+          <textarea
+            id="description"
+            rows={5}
+            required
+            maxLength={DESCRIPTION_MAX}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className={inputClass(!!errors.description)}
+          />
+          <p className="mt-1 text-[11.5px] text-muted-text">
+            Required. Shown with your book if it is featured. Up to {DESCRIPTION_MAX.toLocaleString("en-US")} characters.
+          </p>
+        </FormField>
+      )}
 
       <FormField label="Link to Purchase" htmlFor="purchaseLink" error={errors.purchaseLink}>
         <input

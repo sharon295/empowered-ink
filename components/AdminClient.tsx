@@ -220,6 +220,9 @@ export default function AdminClient({
                     </button>
                   ) : b.status !== "approved" ? (
                     <ApproveControls
+                      // Start over when the editor saves a different section or
+                      // month, so Approve doesn't put the old one back.
+                      key={`${b.placement}|${b.placementMonth}`}
                       book={b}
                       currentMonth={currentMonth}
                       busy={busyId === b.id}

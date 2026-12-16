@@ -135,7 +135,7 @@ export default function AdminBookForm({
         )}
         {field(
           "description",
-          "Description (only you can add this)",
+          "Description",
           <>
             <textarea id={id("description")} rows={5} value={f.description} onChange={set("description")} className={inputClass(errors.description)} />
             {f.description && (
@@ -148,7 +148,7 @@ export default function AdminBookForm({
               </button>
             )}
           </>,
-          "Featured cards show the first 75–100 characters with a Read more link. Authors can't add or change it. Save changes to apply."
+          "Featured cards show the first 75–100 characters with a Read more link. Paid feature authors can send one; you can edit it. Save changes to apply."
         )}
         {field("email", "Author email (private)", <input id={id("email")} type="email" value={f.email} onChange={set("email")} className={inputClass(errors.email)} />)}
         {field("phone", "Author phone (private)", <input id={id("phone")} type="tel" value={f.phone} onChange={set("phone")} className={inputClass(errors.phone)} />)}
@@ -222,6 +222,11 @@ export default function AdminBookForm({
       </div>
 
       <div className="md:col-span-2 flex flex-wrap items-center gap-3 border-t border-hairline pt-4">
+        {book && book.status !== "approved" && (
+          <p className="w-full text-[13.5px] text-soft">
+            Saving keeps your changes but doesn&rsquo;t approve the book. Use the approve button above the editor.
+          </p>
+        )}
         <button type="submit" disabled={saving} className="bg-plum px-5 py-2.5 text-[13.5px] text-ivory hover:bg-brass-text disabled:opacity-60">
           {saving ? "Saving…" : creating ? "Add book" : "Save changes"}
         </button>

@@ -29,6 +29,7 @@ type SubmittedBook = {
   primaryCategory: string;
   purchaseLink: string;
   requestedPlacement: string | null;
+  description: string | null;
 };
 
 // Tells the owner a book is waiting for approval. Never throws: a mail
@@ -48,6 +49,7 @@ export async function sendNewSubmissionEmail(book: SubmittedBook, siteUrl: strin
     ["Phone", book.phone],
     ["Book link", book.purchaseLink],
   ];
+  if (book.description) rows.push(["Description", book.description]);
 
   if (!t || !to) {
     console.log(`[email] not sent (mail settings missing): ${subject}`);

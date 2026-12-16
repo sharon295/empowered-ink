@@ -6,7 +6,7 @@ Book directory and submission flow for [Possible Woman Magazine](https://possibl
   and footer (see [Embedding](#embedding-on-the-magazine-site)).
 - `/book-feature-submission-form` — the author submission form. Without a type it shows two buttons:
   - `?type=new` — Complimentary Book Submission (preset to New on the Shelf)
-  - `?type=featured` — Paid Feature Book Submission ($75, preset to Featured)
+  - `?type=featured` — Paid Feature Book Submission ($75, preset to Featured; also requires a description)
 
   `?type=list` (Add Your Book, A–Z list) still works as a direct link. The app takes no payment: see
   [Paid features](#paid-features).

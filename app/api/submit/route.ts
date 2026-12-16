@@ -7,13 +7,14 @@ import { derivedFields } from "@/lib/normalize.mjs";
 import { sendNewSubmissionEmail } from "@/lib/email";
 import { SUBMISSION_TYPES, submissionTypeOf } from "@/lib/submission-types";
 
-// Author submissions are free and limited to the essentials: author, contact
-// details, title, cover, purchase link and one category. Descriptions and
-// extra categories are only ever set by the owner in /admin, so anything
-// else sent here is ignored. Every submission is saved as pending; the owner
+// Author submissions are limited to the essentials: author, contact details,
+// title, cover, purchase link and one category. Paid features must also send a
+// description; from any other form it is ignored, as is anything else. Every submission is saved as pending; the owner
 // approves it and chooses Featured, New on the Shelf or the A–Z list.
 export async function POST(req: Request) {
   const form = await req.formData();
+
+  const type = submissionTypeOf(form.get("type"));
 
   const raw = {
     author: String(form.get("author") ?? ""),
@@ -22,10 +23,12 @@ export async function POST(req: Request) {
     title: String(form.get("title") ?? ""),
     purchaseLink: String(form.get("purchaseLink") ?? ""),
     primaryCategory: String(form.get("primaryCategory") ?? ""),
+    description: type === "featured" ? String(form.get("description") ?? "").replace(/\r\n/g, "\n") : "",
     consent: form.get("consent") === "true",
   };
 
-  const parsed = submitBookSchema(await getCategoryNames()).safeParse(raw);
+  const schema = submitBookSchema(await getCategoryNames(), { requireDescription: type === "featured" });
+  const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     return NextResponse.json({ error: "validation", issues: parsed.error.issues }, { status: 400 });
   }
@@ -67,14 +70,11 @@ export async function POST(req: Request) {
       ...derivedFields(fields),
       email: data.email,
       phone: data.phone,
-      description: null,
+      description: data.description || null,
       coverImageUrl,
       purchaseLink: data.purchaseLink,
       status: "pending",
-      requestedPlacement: (() => {
-        const type = submissionTypeOf(form.get("type"));
-        return type ? SUBMISSION_TYPES[type].requested : null;
-      })(),
+      requestedPlacement: type ? SUBMISSION_TYPES[type].requested : null,
     },
   });
 
