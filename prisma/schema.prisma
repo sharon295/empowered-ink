@@ -61,6 +61,10 @@ model Book {
   // places a book by itself.
   requestedPlacement   String?
 
+  // Paid features: when the owner emailed the author for the $75. A pending
+  // book with this set is "Awaiting payment" in /admin for 48 hours.
+  paymentRequestedAt   DateTime?
+
   // Derived fields, recomputed on every create/edit (lib/derive.ts).
   sortTitle            String     @default("")
   searchText           String     @default("")

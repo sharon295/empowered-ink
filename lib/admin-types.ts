@@ -22,7 +22,22 @@ export type AdminBook = {
   approvedAt: string | null;
   submittedAt: string;
   section: Section;
+  // Set while a paid feature is awaiting payment. Worked out on the server so
+  // the page doesn't depend on the browser's clock or date formatting.
+  paymentDue: { label: string; overdue: boolean } | null;
 };
+
+const PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+function paymentDueFor(book: Book): AdminBook["paymentDue"] {
+  if (book.status !== "pending" || !book.paymentRequestedAt) return null;
+  const due = new Date(book.paymentRequestedAt.getTime() + PAYMENT_WINDOW_MS);
+  const label = due.toLocaleString("en-US", {
+    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    timeZone: "America/Denver", timeZoneName: "short",
+  });
+  return { label, overdue: Date.now() > due.getTime() };
+}
 
 export function toAdminBook(book: Book, section: Section): AdminBook {
   return {
@@ -45,5 +60,6 @@ export function toAdminBook(book: Book, section: Section): AdminBook {
     approvedAt: book.approvedAt?.toISOString() ?? null,
     submittedAt: book.submittedAt.toISOString(),
     section,
+    paymentDue: paymentDueFor(book),
   };
 }

@@ -104,7 +104,10 @@ export default function SubmissionForm({
         return;
       }
 
-      router.push(`/book-feature-submission-form/thank-you${embedded ? "?embed=1" : ""}`);
+      const query = new URLSearchParams();
+      if (type) query.set("type", type);
+      if (embedded) query.set("embed", "1");
+      router.push(`/book-feature-submission-form/thank-you?${query}`);
     } catch {
       setSubmitError("Something went wrong submitting your book. Please try again.");
       setSubmitting(false);

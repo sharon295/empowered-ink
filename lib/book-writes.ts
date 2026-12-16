@@ -47,6 +47,7 @@ export const adminBookSchema = (categories: string[]) =>
       otherCategoryLabel: optionalText,
       categoryAddonPaid: z.boolean(),
       status: z.enum(["pending", "approved", "rejected"]),
+      awaitingPayment: z.boolean(),
       placement: z.enum(["featured", "new_on_shelf"]).nullable(),
       placementMonth: z
         .string()
@@ -85,6 +86,8 @@ export function adminInputFromForm(form: FormData): Record<string, unknown> {
 // have to hold whatever was edited:
 //  - approving a book that wasn't approved stamps approvedAt (unless the owner
 //    set one by hand in the same save);
+//  - only a pending book can be awaiting payment, and approving or rejecting
+//    ends the wait;
 //  - placement and the featured columns stay in step;
 //  - "no placement" clears the month.
 export function toBookUpdate(existing: Book | null, input: AdminBookInput): Prisma.BookUpdateInput {
@@ -95,6 +98,13 @@ export function toBookUpdate(existing: Book | null, input: AdminBookInput): Pris
   ] as const;
   for (const key of copy) if (input[key] !== undefined) (data as Record<string, unknown>)[key] = input[key];
   if (input.secondaryCategories !== undefined) data.secondaryCategories = JSON.stringify(input.secondaryCategories);
+
+  if (input.awaitingPayment !== undefined) {
+    // Asking twice keeps the original time, so the 48 hours don't restart.
+    data.paymentRequestedAt =
+      input.awaitingPayment && existing?.status === "pending" ? existing.paymentRequestedAt ?? new Date() : null;
+  }
+  if (input.status && input.status !== "pending") data.paymentRequestedAt = null;
 
   if (input.approvedAt !== undefined) {
     data.approvedAt = input.approvedAt ? new Date(input.approvedAt) : null;

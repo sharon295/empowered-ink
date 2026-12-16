@@ -9,10 +9,11 @@ import { requestedLabel } from "@/lib/submission-types";
 import AdminBookForm from "./admin/AdminBookForm";
 import PlacementFields, { PLACEMENT_LABELS, type PlacementValue } from "./admin/PlacementFields";
 
-type StatusFilter = "pending" | "approved" | "rejected" | "all";
+type StatusFilter = "pending" | "awaiting" | "approved" | "rejected" | "all";
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "pending", label: "Pending" },
+  { value: "awaiting", label: "Awaiting payment" },
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
   { value: "all", label: "All" },
@@ -44,7 +45,8 @@ function SectionBadge({ book }: { book: AdminBook }) {
   return <span className={`px-2 py-1 text-[12px] ${cls}`}>{text}</span>;
 }
 
-function ApproveControls({ book, currentMonth, busy, onApprove }: {
+function ApproveControls({ book, currentMonth, busy, onApprove, label }: {
+  label: string;
   book: AdminBook;
   currentMonth: string;
   busy: boolean;
@@ -69,7 +71,7 @@ function ApproveControls({ book, currentMonth, busy, onApprove }: {
         onClick={() => onApprove(placement)}
         className="bg-plum px-4 py-2 text-[13.5px] text-ivory hover:bg-brass-text disabled:opacity-60"
       >
-        {book.status === "rejected" ? "Approve again" : "Approve"}
+        {label}
       </button>
     </div>
   );
@@ -93,6 +95,7 @@ export default function AdminClient({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
 
@@ -112,6 +115,16 @@ export default function AdminClient({
     });
     setBusyId(null);
     if (!res.ok) setError(res.status === 401 ? "Your session has ended. Sign in again." : "That didn't save. Please try again.");
+    router.refresh();
+  }
+
+  async function remove(id: string) {
+    setBusyId(id);
+    setError("");
+    const res = await fetch(`/api/admin/books/${id}`, { method: "DELETE" });
+    setBusyId(null);
+    setDeletingId(null);
+    if (!res.ok) setError(res.status === 401 ? "Your session has ended. Sign in again." : "That book wasn't deleted. Please try again.");
     router.refresh();
   }
 
@@ -165,7 +178,9 @@ export default function AdminClient({
                   <h2 className="font-display text-[19px] leading-tight">{b.title}</h2>
                   <SectionBadge book={b} />
                   {b.status !== "approved" && (
-                    <span className="border border-hairline px-2 py-1 text-[12px] capitalize text-soft">{b.status}</span>
+                    <span className="border border-hairline px-2 py-1 text-[12px] capitalize text-soft">
+                      {b.paymentDue ? "Awaiting payment" : b.status}
+                    </span>
                   )}
                 </div>
                 <p className="mt-0.5 text-[14px] text-soft">by {b.author}</p>
@@ -180,14 +195,75 @@ export default function AdminClient({
                   <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-soft">{b.description}</p>
                 )}
 
+                {b.paymentDue && (
+                  <p className={`mt-2 text-[13.5px] ${b.paymentDue.overdue ? "font-medium text-red-700" : "text-soft"}`}>
+                    {b.paymentDue.overdue ? "48 hours are up. Payment was due " : "$75 payment due by "}
+                    {b.paymentDue.label}
+                  </p>
+                )}
+                {b.status === "pending" && !b.paymentDue && b.requestedPlacement === "featured" && (
+                  <p className="mt-2 text-[13.5px] text-soft">
+                    Paid feature: email the author for the $75, then start the 48 hours.
+                  </p>
+                )}
+
                 <div className="mt-4 flex flex-wrap items-end gap-3">
-                  {b.status !== "approved" && (
+                  {/* A paid feature can't be approved until its payment has been asked for. */}
+                  {b.status === "pending" && !b.paymentDue && b.requestedPlacement === "featured" ? (
+                    <button
+                      type="button"
+                      disabled={busyId === b.id}
+                      onClick={() => patch(b.id, { awaitingPayment: true })}
+                      className="bg-plum px-4 py-2 text-[13.5px] text-ivory hover:bg-brass-text disabled:opacity-60"
+                    >
+                      Email sent: start 48 hours
+                    </button>
+                  ) : b.status !== "approved" ? (
                     <ApproveControls
                       book={b}
                       currentMonth={currentMonth}
                       busy={busyId === b.id}
                       onApprove={(p) => patch(b.id, { status: "approved", ...p })}
+                      label={b.paymentDue ? "Payment received: approve" : b.status === "rejected" ? "Approve again" : "Approve"}
                     />
+                  ) : null}
+                  {b.paymentDue && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyId === b.id}
+                        onClick={() => patch(b.id, { awaitingPayment: false })}
+                        className="border border-hairline px-4 py-2 text-[13.5px] text-soft hover:border-brass disabled:opacity-60"
+                      >
+                        Back to Pending
+                      </button>
+                      {deletingId === b.id ? (
+                        <span role="group" aria-label="Confirm delete" className="flex flex-wrap items-center gap-2">
+                          <span className="text-[13.5px] text-red-700">
+                            {b.paymentDue.overdue ? "Delete for good?" : "The 48 hours aren't up. Delete for good?"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyId === b.id}
+                            onClick={() => remove(b.id)}
+                            className="border border-red-700 bg-red-700 px-4 py-2 text-[13.5px] text-white disabled:opacity-60"
+                          >
+                            Yes, delete
+                          </button>
+                          <button type="button" onClick={() => setDeletingId(null)} className="px-2 py-2 text-[13.5px] underline underline-offset-4">
+                            Keep
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setDeletingId(b.id)}
+                          className="border border-red-700 px-4 py-2 text-[13.5px] text-red-700 hover:bg-tint"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </>
                   )}
                   {b.status !== "rejected" && (
                     <button

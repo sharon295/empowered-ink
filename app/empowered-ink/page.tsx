@@ -5,6 +5,13 @@ import BookCard from "@/components/BookCard";
 import NewOnShelf from "@/components/NewOnShelf";
 import { NEW_ON_SHELF_PREVIEW, getCategoryFacets, getSpotlight, listBooks } from "@/lib/books";
 import { currentMonthKey } from "@/lib/month";
+import {
+  APPROVAL_RULE,
+  NO_OUTREACH_NOTE,
+  PAYMENT_NOTE,
+  SUBMISSION_CHOICES,
+  SUBMISSION_TYPES,
+} from "@/lib/submission-types";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +23,12 @@ export const metadata: Metadata = {
 const SUBMIT_URL = process.env.NEXT_PUBLIC_SUBMIT_URL || "/book-feature-submission-form";
 
 // Shown in the "For Authors" band at the bottom of the directory.
-const CATEGORY_EMAIL = "sharon@impossiblewec.com";
 const AUTHOR_NOTES = [
   "All submissions, featured and non-featured, run for one month.",
   "Whichever month you submit in, your book appears in the following month’s issue.",
-  "Every book must be approved once it is submitted.",
-  "Featured submissions are $75. Once paid, a link will be sent to you to submit your book.",
+  APPROVAL_RULE,
+  NO_OUTREACH_NOTE,
+  PAYMENT_NOTE,
 ];
 
 function param(value: string | string[] | undefined): string {
@@ -103,13 +110,18 @@ export default async function EmpoweredInkPage({ searchParams }: PageProps<"/emp
                 Share your book with our community
               </h2>
             </div>
-            <a
-              href={SUBMIT_URL}
-              target="_top"
-              className="border border-ivory bg-ivory px-4 py-2 text-[12.5px] font-medium text-ink hover:border-brass hover:bg-brass hover:text-ink"
-            >
-              Submit Your Book
-            </a>
+            <div className="flex flex-col gap-3 md:flex-row">
+              {SUBMISSION_CHOICES.map((choice) => (
+                <a
+                  key={choice}
+                  href={`${SUBMIT_URL}${SUBMIT_URL.includes("?") ? "&" : "?"}type=${choice}`}
+                  target="_top"
+                  className="border border-ivory bg-ivory px-4 py-2 text-center text-[12.5px] font-medium text-ink hover:border-brass hover:bg-brass hover:text-ink"
+                >
+                  {SUBMISSION_TYPES[choice].heading}
+                </a>
+              ))}
+            </div>
           </div>
 
           <ul className="mt-8 grid max-w-4xl list-disc gap-x-10 gap-y-2.5 border-t border-white/15 pl-4 pt-7 text-[13px] leading-snug text-cover marker:text-brass sm:grid-cols-2">
@@ -118,17 +130,7 @@ export default async function EmpoweredInkPage({ searchParams }: PageProps<"/emp
                 {note}
               </li>
             ))}
-            <li className="pl-1">
-              If your category isn&rsquo;t listed, please choose &ldquo;Other&rdquo;. You can also email{" "}
-              <a
-                href={`mailto:${CATEGORY_EMAIL}`}
-                target="_top"
-                className="text-ivory underline decoration-1 underline-offset-4 hover:text-brass"
-              >
-                {CATEGORY_EMAIL}
-              </a>{" "}
-              to suggest a category; if we receive enough submissions for it, it will be added.
-            </li>
+            <li className="pl-1">If your category isn&rsquo;t listed, please choose &ldquo;Other&rdquo;.</li>
           </ul>
         </div>
       </section>

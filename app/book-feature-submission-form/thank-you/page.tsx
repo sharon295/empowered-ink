@@ -2,6 +2,7 @@ import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import EmbedResizer from "@/components/EmbedResizer";
 import { DIRECTORY_PAGE_URL } from "@/lib/site-links";
+import { APPROVAL_RULE, NO_OUTREACH_NOTE, PAYMENT_NOTE, submissionTypeOf } from "@/lib/submission-types";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,9 @@ export const metadata = {
 };
 
 export default async function ThankYouPage({ searchParams }: PageProps<"/book-feature-submission-form/thank-you">) {
-  const embedded = (await searchParams).embed === "1";
+  const params = await searchParams;
+  const embedded = params.embed === "1";
+  const paid = submissionTypeOf(params.type) === "featured";
   return (
     <>
       {!embedded && <SiteNav />}
@@ -19,9 +22,12 @@ export default async function ThankYouPage({ searchParams }: PageProps<"/book-fe
         <section className="mx-auto max-w-2xl px-8 py-24 text-center">
           <p className="label text-[15px] text-brass-text">Submission Received</p>
           <h1 className="font-display mb-4 mt-2 text-[34px] italic">Thank you for submitting your book.</h1>
-          <p className="mb-8 text-[15px] leading-relaxed text-soft">
-            Your submission is now pending review. Once approved, it will appear in the Empowered Ink directory.
-          </p>
+          <div className="mb-8 space-y-4 text-[15px] leading-relaxed text-soft">
+            <p>Your submission is now pending review.</p>
+            <p>{APPROVAL_RULE}</p>
+            {paid && <p>{PAYMENT_NOTE}</p>}
+            <p>{NO_OUTREACH_NOTE}</p>
+          </div>
           <a
             href={DIRECTORY_PAGE_URL}
             target="_top"

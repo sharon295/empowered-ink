@@ -4,11 +4,12 @@ Book directory and submission flow for [Possible Woman Magazine](https://possibl
 
 - `/empowered-ink` — the directory, built to be **embedded** in the magazine page between its own header, hero
   and footer (see [Embedding](#embedding-on-the-magazine-site)).
-- `/book-feature-submission-form` — the free author submission form, with three shareable links (like the member
-  directory's `/join?tier=…` links):
-  - `?type=featured` — Featured Author Submission
-  - `?type=new` — Book of the Month (New on the Shelf) Submission
-  - `?type=list` — Add Your Book (A–Z list)
+- `/book-feature-submission-form` — the author submission form. Without a type it shows two buttons:
+  - `?type=new` — Complimentary Book Submission (preset to New on the Shelf)
+  - `?type=featured` — Paid Feature Book Submission ($75, preset to Featured)
+
+  `?type=list` (Add Your Book, A–Z list) still works as a direct link. The app takes no payment: see
+  [Paid features](#paid-features).
 
   Authors enter their name, email and phone (private), title, cover, purchase link and one category. Every
   submission waits in `/admin` as pending, marked with the link it came from and with Approve preset to match;
@@ -79,7 +80,7 @@ without JavaScript. Component: `components/DirectoryClient.tsx`.
 
 `/admin` (password = `ADMIN_PASSWORD`; the session cookie is signed, so it can't be forged by hand):
 
-- **Books** — Pending / Approved / Rejected / All; approve with a section and month, reject or unpublish, feature
+- **Books** — Pending / Awaiting payment / Approved / Rejected / All; approve with a section and month, reject or unpublish, feature
   or un-feature, and edit every field including the cover and the approved date. Each book shows which section it
   is in right now.
 - **Add a Featured book** — `/admin/add?placement=featured`
@@ -91,6 +92,14 @@ without JavaScript. Component: `components/DirectoryClient.tsx`.
 - **Categories** — rename (updates every book), add, and see how many books use each. This list feeds the
   submission form, validation and the directory's category buttons (a button only appears once a visible book
   uses the category).
+
+### Paid features
+
+1. A submission from the Paid Feature button waits in Pending. The owner emails the author for the $75, then clicks
+   **Email sent: start 48 hours**, which moves it to **Awaiting payment** with its deadline (Denver time).
+2. **Payment received: approve** publishes it. **Delete** removes an unpaid one permanently.
+
+Nothing is emailed to the author or deleted automatically.
 
 ## Embedding on the magazine site
 
